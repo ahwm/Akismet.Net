@@ -33,12 +33,14 @@ namespace Akismet.Net
         public AkismetClient(string apiKey, string applicationName)
         {
             this.apiKey = apiKey;
-
             client = new HttpClient()
             {
                 BaseAddress = new Uri("https://rest.akismet.com/"),
             };
-            client.DefaultRequestHeaders.Add("User-Agent", $"{applicationName} | Akismet.NET/{Assembly.GetExecutingAssembly().GetName().Version} (https://github.com/ahwm/Akismet.Net)");
+
+            client.DefaultRequestHeaders.Add(
+                "User-Agent",
+                $"{applicationName} | Akismet.NET/{Assembly.GetExecutingAssembly().GetName().Version} (https://github.com/ahwm/Akismet.Net)");
         }
 #else
         /// <summary>
@@ -46,10 +48,11 @@ namespace Akismet.Net
         /// </summary>
         /// <param name="_httpClient"></param>
         /// <param name="options"></param>
-        public AkismetClient(HttpClient _httpClient, IOptions<AkismetClientOptions> options)
+        public AkismetClient(
+            HttpClient _httpClient,
+            IOptions<AkismetClientOptions> options)
         {
             this.apiKey = options.Value.Key;
-
             client = _httpClient;
         }
 #endif
