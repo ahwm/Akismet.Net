@@ -33,12 +33,14 @@ namespace Akismet.Net
         public AkismetClient(string apiKey, string applicationName)
         {
             this.apiKey = apiKey;
-
             client = new HttpClient()
             {
                 BaseAddress = new Uri("https://rest.akismet.com/"),
             };
-            client.DefaultRequestHeaders.Add("User-Agent", $"{applicationName} | Akismet.NET/{Assembly.GetExecutingAssembly().GetName().Version} (https://github.com/ahwm/Akismet.Net)");
+
+            client.DefaultRequestHeaders.Add(
+                "User-Agent",
+                $"{applicationName} | Akismet.NET/{Assembly.GetExecutingAssembly().GetName().Version} (https://github.com/ahwm/Akismet.Net)");
         }
 #else
         /// <summary>
@@ -46,10 +48,11 @@ namespace Akismet.Net
         /// </summary>
         /// <param name="_httpClient"></param>
         /// <param name="options"></param>
-        public AkismetClient(HttpClient _httpClient, IOptions<AkismetClientOptions> options)
+        public AkismetClient(
+            HttpClient _httpClient,
+            IOptions<AkismetClientOptions> options)
         {
             this.apiKey = options.Value.Key;
-
             client = _httpClient;
         }
 #endif
@@ -80,7 +83,7 @@ namespace Akismet.Net
             var data = new List<KeyValuePair<string, string>>();
 
             data.AddRange(AttributeHelper.GetAttributes(comment));
-
+            data.Add(new KeyValuePair<string, string>("api_key", apiKey));
             var resp = await client.PostAsync("1.1/comment-check", new FormUrlEncodedContent(data));
 
             AkismetResponse response = new AkismetResponse();
@@ -116,7 +119,7 @@ namespace Akismet.Net
             var data = new List<KeyValuePair<string, string>>();
 
             data.AddRange(AttributeHelper.GetAttributes(comment));
-
+            data.Add(new KeyValuePair<string, string>("api_key", apiKey));
             var resp = await client.PostAsync("1.1/submit-spam", new FormUrlEncodedContent(data));
 
             var responseData = await resp.Content.ReadAsStringAsync();
@@ -134,7 +137,7 @@ namespace Akismet.Net
             var data = new List<KeyValuePair<string, string>>();
 
             data.AddRange(AttributeHelper.GetAttributes(comment));
-
+            data.Add(new KeyValuePair<string, string>("api_key", apiKey));
             var resp = await client.PostAsync("1.1/submit-ham", new FormUrlEncodedContent(data));
 
             var responseData = await resp.Content.ReadAsStringAsync();
@@ -154,18 +157,19 @@ namespace Akismet.Net
                 new KeyValuePair<string, string>("blog", blogUrl)
             });
             var resp = await client.PostAsync("1.1/get-subscription", formData);
-            var data = JsonSerializer.Deserialize<Dictionary<string, object>>(await resp.Content.ReadAsStringAsync());
+            var data = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(await resp.Content.ReadAsStringAsync());
 
             AkismetAccount account = new AkismetAccount
             {
-                AccountId = (int)data["account_id"],
-                AccountName = (string)data["account_name"],
-                AccountType = (string)data["account_type"],
-                Status = (string)data["status"],
-                LimitReached = (bool)data["limit_reached"]
+                AccountId = data["account_id"].GetInt32(),
+                AccountName = data["account_name"].GetString(),
+                AccountType = data["account_type"].GetString(),
+                Status = data["status"].GetString(),
+                LimitReached = data["limit_reached"].GetBoolean()
             };
-            if (!(data["next_billing_date"] is bool))
-                account.NextBillingDate = DateTimeHelper.UnixTimeStampToDateTime(Convert.ToInt32(data["next_billing_date"]));
+            JsonElement nextBillElement = data["next_billing_date"];
+            if (!(nextBillElement.ValueKind is JsonValueKind.True || nextBillElement.ValueKind is JsonValueKind.False))
+                account.NextBillingDate = DateTimeHelper.UnixTimeStampToDateTime(Convert.ToInt32(data["next_billing_date"].GetString()));
 
             return account;
         }
